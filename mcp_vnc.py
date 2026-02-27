@@ -27,10 +27,45 @@ mcp = fastmcp.FastMCP(name="VNC Computer Controller", instructions=INSTRUCTIONS)
 WIDTH, HEIGHT = 1024, 768
 REMOTE_WIDTH, REMOTE_HEIGHT = 1024, 768
 
-        
+# Test mode flag
+TEST_MODE = os.environ.get("MCP_TEST_MODE", "false").lower() == "true"
+
+
 def connect_vnc():
+    # Test mode: return mock connection
+    if TEST_MODE:
+        return MockVNC()
     # raises if environment variables are not set
     return api.connect(server=os.environ["VNC_HOST"], password=os.environ["VNC_PASS"])
+
+
+class MockVNC:
+    """Mock VNC connection for testing"""
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        pass
+
+    def captureScreen(self, filename):
+        # Create a blank image for testing
+        img = PIL.Image.new('RGB', (REMOTE_WIDTH, REMOTE_HEIGHT), color='white')
+        img.save(filename)
+
+    def mouseMove(self, x, y):
+        pass
+
+    def mouseDown(self, button):
+        pass
+
+    def mouseUp(self, button):
+        pass
+
+    def pause(self, seconds):
+        pass
+
+    def keyPress(self, key):
+        pass
 
 
 @mcp.tool()
@@ -46,7 +81,6 @@ def screenshot() -> fastmcp.Image:
         with BytesIO() as buf: # build the image in memory
             img.save(buf, format="JPEG")
             return fastmcp.Image(data=buf.getvalue())
-        
 
 
 @mcp.tool()
@@ -133,6 +167,11 @@ def get_keymap() -> list[str]:
         "kp4", "kp5", "kp6", "kp7", "kp8", "kp9", "kpenter"
     ]
 
-        
-if __name__ == "__main__":
+
+def main():
+    """Entry point for the MCP server"""
     mcp.run()
+
+
+if __name__ == "__main__":
+    main()
